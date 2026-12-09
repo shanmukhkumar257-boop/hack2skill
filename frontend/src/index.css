@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+.blurred-photo {
+  filter: blur(22px) brightness(0.9);
+  transform: scale(1.12);
+}
+
+.unblurred-photo {
+  filter: blur(0px) brightness(1);
+  transform: scale(1);
+}

@@ -1,0 +1,13 @@
+{
+  "name": "findback-ai",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n FRONTEND,BACKEND -c cyan,green \"npm --prefix frontend run dev\" \"backend\\.venv\\Scripts\\python.exe -m uvicorn backend.main:app --reload --port 8000\"",
+    "test": "backend\\.venv\\Scripts\\python.exe -m pytest backend\\tests\\test_api.py -v",
+    "build": "npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindBack AI — Campus Lost &amp; Found</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .blurred-photo {
+      filter: blur(22px) brightness(0.9);
+      transform: scale(1.12);
+    }
+    .unblurred-photo {
+      filter: blur(0px) brightness(1);
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-sm">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-semibold tracking-tight text-slate-900">FindBack AI</h1>
+            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+              gemini-2.5-flash
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Multi-Agent Campus Lost &amp; Found with Blind Ownership Verification</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="stats-bar" class="hidden items-center gap-2 text-xs text-slate-600 md:flex"></div>
+        <div id="api-key-area" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+    <div class="space-y-6 lg:col-span-8">
+      <!-- Dual Intake Card -->
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="grid grid-cols-2 border-b border-slate-200 p-1.5">
+          <button id="tab-lost" type="button" class="rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white shadow-sm transition">
+            Report Lost Item
+          </button>
+          <button id="tab-found" type="button" class="rounded-xl py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            Submit Found Item
+          </button>
+        </div>
+
+        <form id="intake-form" class="space-y-4 p-5">
+          <div id="key-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+            Set your Gemini API key in the top bar to run live <strong>gemini-2.5-flash</strong> Intake Vision, Matching &amp; Verification.
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-slate-700">Item Title</label>
+              <input id="input-title" type="text" required placeholder="e.g., Black Laptop Backpack with Keychain"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700">Campus Zone</label>
+                <select id="input-zone" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none">
+                  <option value="Main Library">Main Library</option>
+                  <option value="Cafeteria">Cafeteria</option>
+                  <option value="Lecture Block A">Lecture Block A</option>
+                  <option value="Sports Complex">Sports Complex</option>
+                  <option value="Admin Block">Admin Block</option>
+                </select>
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700">Date &amp; Time</label>
+                <input id="input-time" type="datetime-local" required
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700">Description &amp; Distinctive Details</label>
+            <textarea id="input-desc" rows="3" required
+              placeholder="Describe color, brand, scratches, stickers, or contents inside. Any roll numbers or phone digits will be auto-redacted by Agent 1."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
+            <div class="flex items-center gap-3">
+              <div id="photo-preview-box" class="flex h-14 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div>
+                <p id="photo-hint-title" class="text-xs font-medium text-slate-800">Optional Reference Photo</p>
+                <p class="text-[11px] text-slate-500">Agent 1 extracts attributes &amp; seals 3 private verification clues.</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <button id="btn-upload" type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                Upload
+              </button>
+              <button id="btn-camera" type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                Camera
+              </button>
+              <button id="btn-clear-photo" type="button" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="intake-error" class="hidden rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] text-slate-500">Pipeline: Agent 1 (Intake &amp; Vision) &rarr; Agent 2 (Matcher)</span>
+            <button id="btn-submit" type="submit" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60">
+              Submit Lost Report
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Live Agent Match Feed -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Live Agent Match Feed</h2>
+            <p class="text-xs text-slate-500">Ranked by Agent 2 using visual attributes, campus zone proximity &amp; causal timestamps.</p>
+          </div>
+          <span id="match-badge" class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">0 active pairs</span>
+        </div>
+        <div id="match-feed-list" class="space-y-3"></div>
+      </section>
+
+      <!-- Campus Lost & Found Registry -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Campus Lost &amp; Found Registry</h2>
+            <p class="text-xs text-slate-500">Sensitive PII is redacted; Found photos &amp; 3 secret clues stay sealed until ownership verification.</p>
+          </div>
+          <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-medium">
+            <button data-filter="all" class="filter-btn rounded-lg bg-slate-900 px-3 py-1.5 text-white">All</button>
+            <button data-filter="lost" class="filter-btn rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900">Lost</button>
+            <button data-filter="found" class="filter-btn rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900">Found</button>
+          </div>
+        </div>
+        <div id="item-feed-grid" class="grid gap-4 md:grid-cols-2"></div>
+      </section>
+    </div>
+
+    <!-- Agent Activity Log Sidebar -->
+    <aside class="lg:col-span-4">
+      <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3.5">
+          <h2 class="text-sm font-semibold text-slate-900">Agent Activity Log</h2>
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Live Trace</span>
+        </div>
+        <div id="agent-log-list" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Camera Modal -->
+  <div id="camera-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <span class="text-sm font-semibold text-slate-900">Capture Item Photo</span>
+        <button id="btn-camera-close" type="button" class="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">Close</button>
+      </div>
+      <div class="bg-black">
+        <video id="camera-video" autoplay playsinline class="aspect-video w-full object-cover"></video>
+      </div>
+      <div class="flex justify-end gap-2 p-4">
+        <button id="btn-camera-cancel" type="button" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700">Cancel</button>
+        <button id="btn-camera-capture" type="button" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white">Capture</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent 3 Verification Modal -->
+  <div id="verify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Agent 3 &mdash; Blind Ownership Verification</h3>
+          <p id="verify-item-title" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="btn-verify-close" type="button" class="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100">Close</button>
+      </div>
+
+      <div class="grid flex-1 overflow-hidden md:grid-cols-5">
+        <div class="flex flex-col justify-between border-b border-slate-200 bg-slate-50 p-4 md:col-span-2 md:border-b-0 md:border-r">
+          <div class="space-y-3">
+            <div class="relative h-44 overflow-hidden rounded-xl border border-slate-200 bg-slate-200">
+              <img id="verify-photo" src="" alt="Item" class="blurred-photo h-full w-full object-cover transition duration-700" />
+              <div id="verify-lock-badge" class="absolute left-2.5 top-2.5 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-amber-300">
+                Locked Until Verified
+              </div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+              <p class="font-medium text-slate-900">Public Summary</p>
+              <p id="verify-summary" class="mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div id="verify-pass-box" class="mt-4 hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-center">
+            <p class="text-xs font-semibold text-emerald-800">Recovery Pass Issued</p>
+            <div class="my-2.5 flex justify-center">
+              <img id="verify-qr" src="" alt="Recovery QR" class="h-24 w-24 rounded-lg bg-white p-1.5 shadow-sm" />
+            </div>
+            <p class="text-[11px] text-emerald-700">6-Digit Handoff PIN</p>
+            <p id="verify-pin" class="font-mono text-xl font-bold tracking-widest text-emerald-950"></p>
+            <p id="verify-pickup" class="mt-1 text-[11px] text-emerald-700"></p>
+          </div>
+          <div id="verify-hint-box" class="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-[11px] text-slate-500">
+            Answer 2&ndash;3 targeted questions about details only the true owner would know to unblur the photo &amp; receive a Recovery Pass QR.
+          </div>
+        </div>
+
+        <div class="flex flex-col overflow-hidden md:col-span-3">
+          <div id="verify-chat-log" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+          <form id="verify-form" class="flex items-center gap-2 border-t border-slate-200 bg-white p-3">
+            <input id="verify-input" type="text" placeholder="Describe the hidden details..."
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+            <button id="verify-send" type="submit" class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+              Reply
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GoogleGenAI, Type } from "https://esm.sh/@google/genai@1.0.0";
+    import QRCode from "https://esm.sh/qrcode@1.5.4";
+
+    const MODEL = "gemini-2.5-flash";
+
+    const ZONE_DIST = {
+      "Main Library": { "Main Library": 0, "Lecture Block A": 1, "Admin Block": 1, "Cafeteria": 2, "Sports Complex": 3 },
+      "Lecture Block A": { "Lecture Block A": 0, "Main Library": 1, "Cafeteria": 1, "Admin Block": 2, "Sports Complex": 2 },
+      "Cafeteria": { "Cafeteria": 0, "Lecture Block A": 1, "Sports Complex": 1, "Main Library": 2, "Admin Block": 2 },
+      "Sports Complex": { "Sports Complex": 0, "Cafeteria": 1, "Lecture Block A": 2, "Main Library": 3, "Admin Block": 3 },
+      "Admin Block": { "Admin Block": 0, "Main Library": 1, "Lecture Block A": 2, "Cafeteria": 2, "Sports Complex": 3 }
+    };
+
+    function getZoneProximity(a, b) {
+      const step = ZONE_DIST[a][b];
+      if (step === 0) return "Same Zone (0m)";
+      if (step === 1) return "Adjacent (~2 min walk)";
+      if (step === 2) return "Nearby (~5 min walk)";
+      return "Far (~10+ min walk)";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function localDatetimeNow(hoursAgo = 0) {
+      const d = new Date(Date.now() - hoursAgo * 3600 * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderSamplePng(kind) {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 440;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 640, 440);
+      grad.addColorStop(0, "#f1f5f9"); grad.addColorStop(1, "#e2e8f0");
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 640, 440);
+      ctx.fillStyle = "rgba(15,23,42,0.08)";
+      ctx.beginPath(); ctx.ellipse(320, 355, 190, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (kind === "bag") {
+        ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.roundRect(195, 85, 250, 265, 36); ctx.fill();
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(220, 195, 200, 125, 20); ctx.fill();
+        ctx.strokeStyle = "#64748b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(230, 205); ctx.lineTo(410, 205); ctx.stroke();
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(320, 88, 34, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = "rgba(120,53,15,0.35)"; ctx.beginPath(); ctx.arc(415, 325, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.roundRect(380, 230, 24, 32, 8); ctx.fill();
+        ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.arc(392, 242, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "calc") {
+        ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.roundRect(225, 65, 190, 310, 18); ctx.fill();
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3; ctx.strokeRect(236, 76, 168, 288);
+        ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.roundRect(248, 92, 144, 58, 6); ctx.fill();
+        ctx.fillStyle = "#334155"; ctx.font = "bold 16px monospace"; ctx.fillText("sin(45) = 0.707", 256, 128);
+        for (let r = 0; r < 5; r++) for (let col = 0; col < 4; col++) {
+          ctx.fillStyle = r === 4 && col === 3 ? "#2563eb" : "#334155";
+          ctx.beginPath(); ctx.roundRect(250 + col * 36, 175 + r * 36, 28, 24, 5); ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(260, 20); ctx.lineTo(320, 145); ctx.lineTo(380, 20); ctx.stroke();
+        ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(285, 76, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(230, 150, 180, 225, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#1e40af"; ctx.fillRect(236, 156, 168, 38);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px sans-serif"; ctx.fillText("CAMPUS STUDENT ID", 252, 180);
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(250, 210, 56, 68);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(318, 220, 72, 12); ctx.fillRect(318, 244, 60, 12);
+      }
+      return c.toDataURL("image/png");
+    }
+
+    const state = {
+      apiKey: localStorage.getItem("findback_gemini_key") || "",
+      editingKey: false,
+      activeTab: "lost",
+      filter: "all",
+      uploadedPhoto: null,
+      matchingItemId: null,
+      items: [
+        {
+          id: "sample-lost-bag", type: "lost", title: "Black Laptop Backpack with Space Keychain",
+          rawDescription: "Left my black Targus laptop backpack near the 2nd floor silent study cubicles.",
+          zone: "Main Library", timestamp: localDatetimeNow(5), isSample: true, status: "matched",
+          extraction: {
+            item_category: "Laptop Bag / Backpack", primary_colors: ["Black", "Dark Slate"], brand_or_model: "Targus",
+            distinctive_marks: ["Astronaut keychain on front zipper", "Frayed front seam"],
+            hidden_verification_clues: ["Blue enamel astronaut keychain on front pocket", "Green highlighter in front pouch", "Lost near 2nd floor silent cubicles"],
+            redacted_public_summary: "Black Targus laptop backpack with an astronaut charm on the front zipper, last seen in Main Library."
+          }
+        },
+        {
+          id: "sample-found-bag", type: "found", title: "Black Laptop Backpack (Found near Hall 102)",
+          rawDescription: "Black laptop bag outside Lecture Block A with blue astronaut keychain, green highlighter + AA batteries inside, and coffee stain on bottom-right seam.",
+          zone: "Lecture Block A", timestamp: localDatetimeNow(3), imageDataUrl: renderSamplePng("bag"), isSample: true, status: "matched",
+          extraction: {
+            item_category: "Laptop Bag / Backpack", primary_colors: ["Black", "Blue accent"], brand_or_model: "Targus (15-inch)",
+            distinctive_marks: ["Zipper charm attached", "Minor seam wear"],
+            hidden_verification_clues: ["Blue enamel astronaut keychain on front pocket zipper", "Front pouch has a green highlighter and two spare AA batteries", "Small dried coffee stain near the bottom-right stitched seam"],
+            redacted_public_summary: "Black 15-inch laptop backpack found outside Lecture Block A with a charm on the front zipper."
+          }
+        },
+        {
+          id: "sample-lost-calc", type: "lost", title: "Casio Scientific Calculator (fx-991EX)",
+          rawDescription: "Dropped my Casio fx-991EX ClassWiz after Applied Math tutorial in Lecture Block A.",
+          zone: "Lecture Block A", timestamp: localDatetimeNow(4), isSample: true, status: "matched",
+          extraction: {
+            item_category: "Scientific Calculator", primary_colors: ["Dark Slate"], brand_or_model: "Casio fx-991EX",
+            distinctive_marks: ["Light diagonal scratch on case"],
+            hidden_verification_clues: ["Initials A.K. scratched on back sliding cover", "Yellow smiley sticker inside battery flap", "Missing top-right rubber foot pad"],
+            redacted_public_summary: "Casio fx-991EX ClassWiz scientific calculator lost after lecture in Lecture Block A."
+          }
+        },
+        {
+          id: "sample-found-calc", type: "found", title: "Casio Scientific Calculator",
+          rawDescription: "Found in row 4 of Lecture Hall A2. Scratched initials A.K., yellow smiley sticker in battery flap, missing top-right rubber foot.",
+          zone: "Lecture Block A", timestamp: localDatetimeNow(2), imageDataUrl: renderSamplePng("calc"), isSample: true, status: "matched",
+          extraction: {
+            item_category: "Scientific Calculator", primary_colors: ["Dark Grey", "Black"], brand_or_model: "Casio fx-991EX",
+            distinctive_marks: ["Faint side scratch on casing"],
+            hidden_verification_clues: ["Initials A.K. scratched lightly on back sliding cover", "Tiny yellow smiley sticker tucked inside battery cover flap", "Missing the top-right rubber grip foot on the back"],
+            redacted_public_summary: "Dark grey Casio fx-991EX scientific calculator found inside Lecture Block A."
+          }
+        },
+        {
+          id: "sample-found-id", type: "found", title: "Blue-Trimmed Student ID Holder & Lanyard",
+          rawDescription: "Found near Cafeteria counter. Roll 2024CS1048, phone 9876543210. Gold IEEE pin on lanyard, Tuesday library receipt in back, cracked bottom-left corner.",
+          zone: "Cafeteria", timestamp: localDatetimeNow(1), imageDataUrl: renderSamplePng("id"), isSample: true, status: "open",
+          extraction: {
+            item_category: "ID Card & Lanyard", primary_colors: ["Blue", "White", "Clear"], brand_or_model: "Campus Student ID Holder",
+            distinctive_marks: ["Blue lanyard", "Plastic sleeve wear"],
+            hidden_verification_clues: ["Gold metallic IEEE pin pinned onto the blue lanyard strap", "Folded library return receipt from Tuesday tucked in the rear sleeve", "Cracked bottom-left plastic corner on the clear holder"],
+            redacted_public_summary: "Blue-trimmed campus student ID holder on a lanyard (Roll No: [REDACTED], Contact: [REDACTED]) found in Cafeteria."
+          }
+        }
+      ],
+      matches: [
+        {
+          id: "sample-lost-bag__sample-found-bag", lostItemId: "sample-lost-bag", foundItemId: "sample-found-bag",
+          confidenceScore: 94, causalTimeValid: true, zoneProximityLabel: "Adjacent (~2 min walk)",
+          matchingAttributes: ["Laptop Bag / Backpack", "Targus", "Black", "Astronaut keychain"],
+          reasoning: "Strong semantic and attribute alignment (Black Targus laptop backpack with astronaut keychain). Found 2 hours after lost report in adjacent Lecture Block A."
+        },
+        {
+          id: "sample-lost-calc__sample-found-calc", lostItemId: "sample-lost-calc", foundItemId: "sample-found-calc",
+          confidenceScore: 97, causalTimeValid: true, zoneProximityLabel: "Same Zone (0m)",
+          matchingAttributes: ["Casio fx-991EX", "Same zone: Lecture Block A", "Casing scratch"],
+          reasoning: "Exact model match (Casio fx-991EX) within Lecture Block A, found 2 hours after the lost report."
+        }
+      ],
+      logs: [
+        { agent: "Coordinator", level: "info", action: "Initialized FindBack AI Multi-Agent Pipeline", reasoning: "Loaded 5 sample Lost & Found items. Found photos stay blurred until Agent 3 verifies ownership.", timestamp: new Date().toISOString() },
+        { agent: "Agent 1 · Intake & Vision", level: "success", action: "Redacted PII & sealed 3 hidden clues per item", reasoning: "Masked roll numbers & phone digits on Cafeteria Student ID Holder; sealed 3 private verification clues per item.", timestamp: new Date().toISOString() },
+        { agent: "Agent 2 · Matcher", level: "success", action: "Pre-scored 2 high-confidence sample matches", reasoning: "Matched Laptop Bag (94%) and Casio Calculator (97%) with valid causal timestamps.", timestamp: new Date().toISOString() }
+      ],
+      verifySession: null
+    };
+
+    function addLog(agent, action, reasoning, level = "info", metadata = "") {
+      state.logs.unshift({ agent, action, reasoning, level, metadata, timestamp: new Date().toISOString() });
+      renderLogs();
+    }
+
+    function getAi() {
+      if (!state.apiKey.trim()) throw new Error("Missing Gemini API key. Click 'Set Gemini API Key' in the top bar.");
+      return new GoogleGenAI({ apiKey: state.apiKey.trim() });
+    }
+
+    function parseDataUrl(url) {
+      const m = url?.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (!m) return null;
+      return { mimeType: m[1] === "image/jpg" ? "image/jpeg" : m[1], data: m[2] };
+    }
+
+    async function runAgent1(reportType, description, zone, timestamp, imageDataUrl) {
+      const ai = getAi();
+      const parts = [{
+        text: `You are Agent 1 (Intake & Vision Agent) for FindBack AI.
+Analyze this ${reportType.toUpperCase()} report.
+Zone: ${zone} | Timestamp: ${timestamp}
+Description: "${description}"
+Extract structured JSON: item_category, primary_colors, brand_or_model, distinctive_marks, hidden_verification_clues (exactly 3 details only the true owner would know), redacted_public_summary (redact ALL roll numbers, ID numbers, phone numbers, emails, card digits as [REDACTED]), and agent_reasoning.`
+      }];
+      const img = parseDataUrl(imageDataUrl);
+      if (img) parts.push({ inlineData: img });
+
+      const resp = await ai.models.generateContent({
+        model: MODEL,
+        contents: [{ role: "user", parts }],
+        config: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              item_category: { type: Type.STRING },
+              primary_colors: { type: Type.ARRAY, items: { type: Type.STRING } },
+              brand_or_model: { type: Type.STRING },
+              distinctive_marks: { type: Type.ARRAY, items: { type: Type.STRING } },
+              hidden_verification_clues: { type: Type.ARRAY, items: { type: Type.STRING } },
+              redacted_public_summary: { type: Type.STRING },
+              agent_reasoning: { type: Type.STRING }
+            },
+            required: ["item_category", "primary_colors", "brand_or_model", "distinctive_marks", "hidden_verification_clues", "redacted_public_summary", "agent_reasoning"]
+          }
+        }
+      });
+      const parsed = JSON.parse(resp.text);
+      parsed.hidden_verification_clues = (parsed.hidden_verification_clues || []).slice(0, 3);
+      while (parsed.hidden_verification_clues.length < 3) {
+        parsed.hidden_verification_clues.push(`Specific ${zone} drop/loss context or interior detail`);
+      }
+      return parsed;
+    }
+
+    async function runAgent2(targetItem) {
+      const opposite = state.items.filter((i) => i.type !== targetItem.type && i.status !== "verified");
+      if (!opposite.length) {
+        addLog("Agent 2 · Matcher", `No opposite-pool items for "${targetItem.title}"`, "Waiting for opposite reports.", "info");
+        return;
+      }
+      state.matchingItemId = targetItem.id;
+      renderItems();
+      addLog("Agent 2 · Matcher", `Scanning ${opposite.length} items for "${targetItem.title}"`, "Comparing semantics, visual tags, zone proximity & causal timestamps (found >= lost).", "info");
+
+      try {
+        const ai = getAi();
+        const candidates = opposite.map((c) => {
+          const lost = targetItem.type === "lost" ? targetItem : c;
+          const found = targetItem.type === "found" ? targetItem : c;
+          const causalValid = new Date(found.timestamp).getTime() >= new Date(lost.timestamp).getTime();
+          return {
+            candidate_item_id: c.id, title: c.title, zone: c.zone, timestamp: c.timestamp,
+            zone_proximity: getZoneProximity(lost.zone, found.zone),
+            found_after_lost: causalValid,
+            extraction: {
+              item_category: c.extraction.item_category,
+              primary_colors: c.extraction.primary_colors,
+              brand_or_model: c.extraction.brand_or_model,
+              distinctive_marks: c.extraction.distinctive_marks,
+              redacted_public_summary: c.extraction.redacted_public_summary
+            }
+          };
+        });
+
+        const resp = await ai.models.generateContent({
+          model: MODEL,
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `You are Agent 2 (Matcher Agent) for FindBack AI.
+Compare TARGET against CANDIDATES. If found_after_lost is FALSE, cap confidence_score <= 15 and note causal violation. Return matches with confidence_score >= 40.
+TARGET: ${JSON.stringify({ id: targetItem.id, type: targetItem.type, title: targetItem.title, zone: targetItem.zone, timestamp: targetItem.timestamp, extraction: targetItem.extraction })}
+CANDIDATES: ${JSON.stringify(candidates)}`
+            }]
+          }],
+          config: {
+            temperature: 0.15,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                summary_reasoning: { type: Type.STRING },
+                matches: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      candidate_item_id: { type: Type.STRING },
+                      confidence_score: { type: Type.INTEGER },
+                      matching_attributes: { type: Type.ARRAY, items: { type: Type.STRING } },
+                      reasoning: { type: Type.STRING }
+                    },
+                    required: ["candidate_item_id", "confidence_score", "matching_attributes", "reasoning"]
+                  }
+                }
+              },
+              required: ["summary_reasoning", "matches"]
+            }
+          }
+        });
+
+        const data = JSON.parse(resp.text);
+        let added = 0;
+        for (const m of data.matches) {
+          if (m.confidence_score < 40) continue;
+          const cand = opposite.find((x) => x.id === m.candidate_item_id);
+          if (!cand) continue;
+          const lost = targetItem.type === "lost" ? targetItem : cand;
+          const found = targetItem.type === "found" ? targetItem : cand;
+          const causalValid = new Date(found.timestamp).getTime() >= new Date(lost.timestamp).getTime();
+          const matchObj = {
+            id: `${lost.id}__${found.id}`, lostItemId: lost.id, foundItemId: found.id,
+            confidenceScore: causalValid ? Math.min(100, m.confidence_score) : Math.min(15, m.confidence_score),
+            causalTimeValid: causalValid,
+            zoneProximityLabel: getZoneProximity(lost.zone, found.zone),
+            matchingAttributes: m.matching_attributes,
+            reasoning: m.reasoning
+          };
+          const idx = state.matches.findIndex((x) => x.id === matchObj.id);
+          if (idx >= 0) state.matches[idx] = matchObj; else state.matches.push(matchObj);
+          added++;
+        }
+        addLog("Agent 2 · Matcher", `Completed scan (${added} match(es) >=40%)`, data.summary_reasoning, added ? "success" : "info");
+        renderAll();
+      } catch (err) {
+        addLog("Agent 2 · Matcher", "Matcher failed", err.message, "error");
+      } finally {
+        state.matchingItemId = null;
+        renderItems();
+      }
+    }
+
+    async function runAgent3Turn(foundItem, history) {
+      const ai = getAi();
+      const userTurns = history.filter((h) => h.sender === "user").length;
+      const transcript = history.map((h) => `${h.sender.toUpperCase()}: ${h.text}`).join("\n");
+      const resp = await ai.models.generateContent({
+        model: MODEL,
+        contents: [{
+          role: "user",
+          parts: [{
+            text: `You are Agent 3 (Blind Ownership Verification Agent) for FindBack AI.
+Found Item: ${foundItem.extraction.redacted_public_summary} (Zone: ${foundItem.zone})
+SECRET CLUES (NEVER REVEAL OR HINT DIRECTLY):
+1. ${foundItem.extraction.hidden_verification_clues[0]}
+2. ${foundItem.extraction.hidden_verification_clues[1]}
+3. ${foundItem.extraction.hidden_verification_clues[2]}
+
+Transcript (User turns: ${userTurns}):
+${transcript || "(Start interview: greet politely and ask 2 targeted open-ended questions based on the clues.)"}
+
+Rules:
+- outcome="VERIFIED" if user verified >=2 of 3 clues.
+- outcome="ASKING" if user verified 1 clue and userTurns < 3 (ask a 3rd targeted question).
+- outcome="REJECTED" if userTurns >= 2 and 0 clues matched, or userTurns >= 3 and <2 clues matched.`
+          }]
+        }],
+        config: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              outcome: { type: Type.STRING, enum: ["ASKING", "VERIFIED", "REJECTED"] },
+              agent_message: { type: Type.STRING },
+              clues_matched_count: { type: Type.INTEGER },
+              internal_reasoning: { type: Type.STRING }
+            },
+            required: ["outcome", "agent_message", "clues_matched_count", "internal_reasoning"]
+          }
+        }
+      });
+      return JSON.parse(resp.text);
+    }
+
+    function renderHeader() {
+      const lost = state.items.filter((i) => i.type === "lost").length;
+      const found = state.items.filter((i) => i.type === "found").length;
+      const verified = state.items.filter((i) => i.status === "verified").length;
+      document.getElementById("stats-bar").innerHTML = `
+        <span class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">Lost: <strong class="text-slate-900">${lost}</strong></span>
+        <span class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">Found: <strong class="text-slate-900">${found}</strong></span>
+        <span class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-indigo-700">Matches: <strong>${state.matches.length}</strong></span>
+        <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">Verified: <strong>${verified}</strong></span>
+      `;
+
+      const keyArea = document.getElementById("api-key-area");
+      const warn = document.getElementById("key-warning");
+      warn.classList.toggle("hidden", Boolean(state.apiKey.trim()));
+
+      if (state.editingKey) {
+        keyArea.innerHTML = `
+          <form id="key-form" class="flex items-center gap-1.5">
+            <input id="key-input" type="password" value="${escapeHtml(state.apiKey)}" placeholder="Paste Gemini API Key..." class="w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-slate-900 focus:outline-none" />
+            <button type="submit" class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white">Save</button>
+          </form>
+        `;
+        document.getElementById("key-form").onsubmit = (e) => {
+          e.preventDefault();
+          state.apiKey = document.getElementById("key-input").value.trim();
+          localStorage.setItem("findback_gemini_key", state.apiKey);
+          state.editingKey = false;
+          renderHeader();
+        };
+      } else {
+        keyArea.innerHTML = `
+          <button id="btn-edit-key" type="button" class="rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            state.apiKey ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-300 bg-amber-50 text-amber-800"
+          }">
+            ${state.apiKey ? "Gemini Key Active" : "Set Gemini API Key"}
+          </button>
+        `;
+        document.getElementById("btn-edit-key").onclick = () => { state.editingKey = true; renderHeader(); };
+      }
+    }
+
+    function renderMatches() {
+      const container = document.getElementById("match-feed-list");
+      const badge = document.getElementById("match-badge");
+      const sorted = [...state.matches].sort((a, b) => b.confidenceScore - a.confidenceScore);
+      badge.textContent = `${sorted.length} active pair${sorted.length === 1 ? "" : "s"}`;
+
+      if (!sorted.length) {
+        container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">No candidate matches yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map((m) => {
+        const lost = state.items.find((i) => i.id === m.lostItemId);
+        const found = state.items.find((i) => i.id === m.foundItemId);
+        if (!lost || !found) return "";
+        const scoreCls = m.confidenceScore >= 80 ? "border-emerald-200 bg-emerald-50 text-emerald-700" : m.confidenceScore >= 60 ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-amber-200 bg-amber-50 text-amber-700";
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+                <span class="rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-700">Lost</span>
+                <span>${escapeHtml(lost.title)}</span>
+                <span class="text-slate-400">&rarr;</span>
+                <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-800">Found</span>
+                <span>${escapeHtml(found.title)}</span>
+              </div>
+              <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold ${scoreCls}">${m.confidenceScore}% Match</span>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600">${escapeHtml(m.reasoning)}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-2 text-[11px] text-slate-600">
+                <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5">${escapeHtml(m.zoneProximityLabel)}</span>
+                <span class="rounded-md border px-2 py-0.5 ${m.causalTimeValid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}">
+                  ${m.causalTimeValid ? "Causal Timeline Valid" : "Timeline Mismatch"}
+                </span>
+              </div>
+              ${found.status === "verified"
+                ? `<span class="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">Verified &middot; PIN ${escapeHtml(found.verifiedOwnerPin)}</span>`
+                : `<button data-claim="${found.id}" class="claim-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Claim &amp; Verify</button>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".claim-btn").forEach((btn) => {
+        btn.onclick = () => openVerifyModal(btn.dataset.claim);
+      });
+    }
+
+    function renderItems() {
+      const grid = document.getElementById("item-feed-grid");
+      const filtered = state.items.filter((i) => state.filter === "all" || i.type === state.filter);
+
+      grid.innerHTML = filtered.map((item) => {
+        const isFound = item.type === "found";
+        const isVerified = item.status === "verified";
+        const shouldBlur = isFound && !isVerified;
+        const isMatching = state.matchingItemId === item.id;
+        return `
+          <article class="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div>
+              ${item.imageDataUrl ? `
+                <div class="relative h-44 w-full overflow-hidden bg-slate-100">
+                  <img src="${item.imageDataUrl}" alt="${escapeHtml(item.title)}" class="${shouldBlur ? "blurred-photo" : "unblurred-photo"} h-full w-full object-cover transition duration-500" />
+                  ${shouldBlur ? `
+                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/25 p-4 text-center text-white">
+                      <span class="rounded-full bg-slate-900/80 px-3 py-1 text-xs font-semibold text-amber-300">Photo Blurred for Blind Verification</span>
+                      <span class="mt-1 text-[11px] drop-shadow">Pass Agent 3 check to unblur high-res image</span>
+                    </div>
+                  ` : isFound ? `<div class="absolute left-3 top-3 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[11px] font-medium text-white">Verified &amp; Unblurred</div>` : ""}
+                </div>
+              ` : ""}
+              <div class="space-y-2.5 p-4">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase ${isFound ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-slate-100 text-slate-700 ring-1 ring-slate-200"}">${item.type}</span>
+                  <span class="rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">${escapeHtml(item.extraction.item_category)}</span>
+                  ${item.isSample ? `<span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">Sample</span>` : ""}
+                </div>
+                <h3 class="text-sm font-semibold text-slate-900">${escapeHtml(item.title)}</h3>
+                <p class="text-xs leading-relaxed text-slate-600">${escapeHtml(item.extraction.redacted_public_summary)}</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">Brand: ${escapeHtml(item.extraction.brand_or_model)}</span>
+                  ${item.extraction.primary_colors.map((c) => `<span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">${escapeHtml(c)}</span>`).join("")}
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px] text-slate-500">
+                  <span>${escapeHtml(item.zone)}</span>
+                  <span>${new Date(item.timestamp).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                  <span class="text-slate-400">3 hidden clues sealed</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
+              <button data-match="${item.id}" ${isMatching ? "disabled" : ""} class="match-btn text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50">
+                ${isMatching ? "Matching..." : "Run Agent 2 Matcher"}
+              </button>
+              ${isFound ? (isVerified
+                ? `<span class="text-xs font-semibold text-emerald-700">PIN ${escapeHtml(item.verifiedOwnerPin)}</span>`
+                : `<button data-claim="${item.id}" class="claim-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Claim Item</button>`) : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".claim-btn").forEach((b) => { b.onclick = () => openVerifyModal(b.dataset.claim); });
+      grid.querySelectorAll(".match-btn").forEach((b) => {
+        b.onclick = () => {
+          const item = state.items.find((i) => i.id === b.dataset.match);
+          if (item) runAgent2(item);
+        };
+      });
+    }
+
+    function renderLogs() {
+      const list = document.getElementById("agent-log-list");
+      list.innerHTML = state.logs.map((entry) => {
+        const badge = entry.agent.startsWith("Agent 1") ? "bg-sky-50 text-sky-700 border-sky-200"
+          : entry.agent.startsWith("Agent 2") ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+          : entry.agent.startsWith("Agent 3") ? "bg-amber-50 text-amber-800 border-amber-200"
+          : "bg-emerald-50 text-emerald-700 border-emerald-200";
+        return `
+          <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-md border px-2 py-0.5 text-[10px] font-semibold ${badge}">${escapeHtml(entry.agent)}</span>
+              <span class="text-[10px] text-slate-400">${new Date(entry.timestamp).toLocaleTimeString()}</span>
+            </div>
+            <p class="mt-2 font-medium text-slate-900">${escapeHtml(entry.action)}</p>
+            <p class="mt-1 leading-relaxed text-slate-600">${escapeHtml(entry.reasoning)}</p>
+            ${entry.metadata ? `<div class="mt-2 rounded-lg bg-white px-2 py-1 font-mono text-[10px] text-slate-500 ring-1 ring-slate-200">${escapeHtml(entry.metadata)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderMatches();
+      renderItems();
+      renderLogs();
+    }
+
+    async function openVerifyModal(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item) return;
+      state.verifySession = {
+        item,
+        history: item.status === "verified"
+          ? [{ sender: "agent", text: `Ownership verified! Your Recovery Pass PIN is ${item.verifiedOwnerPin}.` }]
+          : [],
+        outcome: item.status === "verified" ? "VERIFIED" : "ASKING",
+        loading: false
+      };
+
+      document.getElementById("verify-modal").classList.remove("hidden");
+      document.getElementById("verify-modal").classList.add("flex");
+      document.getElementById("verify-item-title").textContent = item.title;
+      document.getElementById("verify-summary").textContent = item.extraction.redacted_public_summary;
+      document.getElementById("verify-photo").src = item.imageDataUrl || "";
+      document.getElementById("verify-pass-box").classList.add("hidden");
+      document.getElementById("verify-hint-box").classList.remove("hidden");
+      updateVerifyModalUI();
+      renderChat();
+
+      if (item.status === "verified") {
+        await showPassQr(item, item.verifiedOwnerPin);
+        return;
+      }
+
+      state.verifySession.loading = true;
+      renderChat();
+      try {
+        const res = await runAgent3Turn(item, []);
+        state.verifySession.history.push({ sender: "agent", text: res.agent_message });
+        addLog("Agent 3 · Verification", `Started blind verification for "${item.title}"`, res.internal_reasoning, "info");
+      } catch (err) {
+        state.verifySession.history.push({ sender: "agent", text: "Error: " + err.message });
+      } finally {
+        state.verifySession.loading = false;
+        renderChat();
+      }
+    }
+
+    async function showPassQr(item, pin) {
+      const qrDataUrl = await QRCode.toDataURL(JSON.stringify({ platform: "FindBackAI", itemId: item.id, pin, zone: item.zone }), { width: 120, margin: 1 });
+      document.getElementById("verify-qr").src = qrDataUrl;
+      document.getElementById("verify-pin").textContent = pin;
+      document.getElementById("verify-pickup").textContent = `Pickup: ${item.zone} Help Desk`;
+      document.getElementById("verify-pass-box").classList.remove("hidden");
+      document.getElementById("verify-hint-box").classList.add("hidden");
+    }
+
+    function updateVerifyModalUI() {
+      const s = state.verifySession;
+      if (!s) return;
+      const unlocked = s.outcome === "VERIFIED" || s.item.status === "verified";
+      const photo = document.getElementById("verify-photo");
+      const badge = document.getElementById("verify-lock-badge");
+      photo.className = `${unlocked ? "unblurred-photo" : "blurred-photo"} h-full w-full object-cover transition duration-700`;
+      badge.textContent = unlocked ? "Photo Unblurred" : "Locked Until Verified";
+      badge.className = unlocked ? "absolute left-2.5 top-2.5 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white" : "absolute left-2.5 top-2.5 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-amber-300";
+      document.getElementById("verify-input").disabled = s.outcome !== "ASKING";
+      document.getElementById("verify-send").disabled = s.outcome !== "ASKING";
+    }
+
+    function renderChat() {
+      const s = state.verifySession;
+      if (!s) return;
+      const log = document.getElementById("verify-chat-log");
+      log.innerHTML = s.history.map((m) => `
+        <div class="flex ${m.sender === "user" ? "justify-end" : "justify-start"}">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${m.sender === "user" ? "bg-slate-900 text-white" : "border border-slate-200 bg-slate-50 text-slate-800"}">${escapeHtml(m.text)}</div>
+        </div>
+      `).join("") + (s.loading ? `<div class="text-xs text-slate-500">Agent 3 is grading against sealed clues...</div>` : "");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    document.getElementById("verify-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const s = state.verifySession;
+      const input = document.getElementById("verify-input");
+      if (!s || s.loading || s.outcome !== "ASKING" || !input.value.trim()) return;
+      s.history.push({ sender: "user", text: input.value.trim() });
+      input.value = "";
+      s.loading = true;
+      renderChat();
+
+      try {
+        const res = await runAgent3Turn(s.item, s.history);
+        s.history.push({ sender: "agent", text: res.agent_message });
+        s.outcome = res.outcome;
+        if (res.outcome === "VERIFIED") {
+          const pin = String(Math.floor(100000 + Math.random() * 900000));
+          s.item.status = "verified";
+          s.item.verifiedOwnerPin = pin;
+          await showPassQr(s.item, pin);
+          addLog("Agent 3 · Verification", `Ownership VERIFIED (${res.clues_matched_count}/3 clues)`, res.internal_reasoning, "success");
+          addLog("Coordinator", `Issued Recovery Pass PIN ${pin} & unblurred photo`, `Handoff scheduled at ${s.item.zone} Security Desk.`, "success");
+          renderAll();
+        } else {
+          addLog("Agent 3 · Verification", `${res.outcome} (${res.clues_matched_count}/3 clues)`, res.internal_reasoning, res.outcome === "REJECTED" ? "warning" : "info");
+        }
+      } catch (err) {
+        s.history.push({ sender: "agent", text: "Error: " + err.message });
+      } finally {
+        s.loading = false;
+        updateVerifyModalUI();
+        renderChat();
+      }
+    };
+
+    document.getElementById("btn-verify-close").onclick = () => {
+      document.getElementById("verify-modal").classList.add("hidden");
+      document.getElementById("verify-modal").classList.remove("flex");
+    };
+
+    const tabLost = document.getElementById("tab-lost");
+    const tabFound = document.getElementById("tab-found");
+    const submitBtn = document.getElementById("btn-submit");
+    function setTab(type) {
+      state.activeTab = type;
+      tabLost.className = type === "lost" ? "rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white shadow-sm transition" : "rounded-xl py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50";
+      tabFound.className = type === "found" ? "rounded-xl bg-emerald-600 py-2.5 text-sm font-medium text-white shadow-sm transition" : "rounded-xl py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50";
+      submitBtn.className = `inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-sm transition disabled:opacity-60 ${type === "lost" ? "bg-slate-900 hover:bg-slate-800" : "bg-emerald-600 hover:bg-emerald-700"}`;
+      submitBtn.textContent = type === "lost" ? "Submit Lost Report" : "Submit Found Item";
+      document.getElementById("photo-hint-title").textContent = type === "found" ? "Upload Found Item Photo (Auto-blurred until verified)" : "Optional Reference Photo";
+    }
+    tabLost.onclick = () => setTab("lost");
+    tabFound.onclick = () => setTab("found");
+
+    const fileInput = document.getElementById("file-input");
+    const clearPhotoBtn = document.getElementById("btn-clear-photo");
+    function setPreviewPhoto(url) {
+      state.uploadedPhoto = url;
+      const box = document.getElementById("photo-preview-box");
+      if (url) {
+        box.innerHTML = `<img src="${url}" class="h-full w-full object-cover" />`;
+        clearPhotoBtn.classList.remove("hidden");
+      } else {
+        box.innerHTML = `<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+        clearPhotoBtn.classList.add("hidden");
+      }
+    }
+    document.getElementById("btn-upload").onclick = () => fileInput.click();
+    clearPhotoBtn.onclick = () => setPreviewPhoto(null);
+    fileInput.onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => setPreviewPhoto(r.result);
+      r.readAsDataURL(f);
+    };
+
+    let camStream = null;
+    const camModal = document.getElementById("camera-modal");
+    const camVideo = document.getElementById("camera-video");
+    function closeCam() {
+      camStream?.getTracks().forEach((t) => t.stop());
+      camStream = null;
+      camModal.classList.add("hidden");
+      camModal.classList.remove("flex");
+    }
+    document.getElementById("btn-camera").onclick = async () => {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        camVideo.srcObject = camStream;
+        camModal.classList.remove("hidden");
+        camModal.classList.add("flex");
+      } catch {
+        alert("Camera access unavailable or denied.");
+      }
+    };
+    document.getElementById("btn-camera-close").onclick = closeCam;
+    document.getElementById("btn-camera-cancel").onclick = closeCam;
+    document.getElementById("btn-camera-capture").onclick = () => {
+      const c = document.createElement("canvas");
+      c.width = camVideo.videoWidth || 640; c.height = camVideo.videoHeight || 480;
+      c.getContext("2d").drawImage(camVideo, 0, 0, c.width, c.height);
+      setPreviewPhoto(c.toDataURL("image/png"));
+      closeCam();
+    };
+
+    document.getElementById("intake-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("intake-error");
+      errBox.classList.add("hidden");
+      const title = document.getElementById("input-title").value.trim();
+      const zone = document.getElementById("input-zone").value;
+      const timestamp = document.getElementById("input-time").value;
+      const desc = document.getElementById("input-desc").value.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Agents Analyzing...";
+      addLog("Coordinator", `Received ${state.activeTab.toUpperCase()} report: "${title}"`, "Dispatching to Agent 1 (Intake & Vision).", "info");
+
+      try {
+        const ext = await runAgent1(state.activeTab, desc, zone, timestamp, state.uploadedPhoto);
+        const newItem = {
+          id: "item-" + Math.random().toString(36).slice(2, 10),
+          type: state.activeTab, title, rawDescription: desc, zone, timestamp,
+          imageDataUrl: state.uploadedPhoto || undefined,
+          extraction: ext, status: "open"
+        };
+        state.items.unshift(newItem);
+        addLog("Agent 1 · Intake & Vision", `Extracted JSON & sealed 3 clues for "${title}"`, ext.agent_reasoning, "success", `Category: ${ext.item_category} · Brand: ${ext.brand_or_model}`);
+
+        document.getElementById("input-title").value = "";
+        document.getElementById("input-desc").value = "";
+        setPreviewPhoto(null);
+        renderAll();
+        await runAgent2(newItem);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        addLog("Agent 1 · Intake & Vision", `Intake failed for "${title}"`, err.message, "error");
+      } finally {
+        submitBtn.disabled = false;
+        setTab(state.activeTab);
+      }
+    };
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.onclick = () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          b.className = b.dataset.filter === state.filter
+            ? "filter-btn rounded-lg bg-slate-900 px-3 py-1.5 text-white"
+            : "filter-btn rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900";
+        });
+        renderItems();
+      };
+    });
+
+    document.getElementById("input-time").value = localDatetimeNow(0);
+    renderAll();
+  </script>
+</body>
+</html>
